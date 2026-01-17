@@ -1,0 +1,34 @@
+#
+# For a description of the syntax of this configuration file,
+# see the file kconfig-language.txt in the NuttX tools repository.
+#
+
+config EXAMPLES_RUST_STD_DEMO
+	tristate "Rust std Demo (Memory Profiler & Thread Demo)"
+	default n
+	---help---
+		Enable the Rust std demonstration example that profiles memory
+		usage of various std features and provides an interactive thread
+		demo.
+
+if EXAMPLES_RUST_STD_DEMO
+
+config EXAMPLES_RUST_STD_DEMO_PROGNAME
+	string "Program name"
+	default "rust_std_demo"
+	---help---
+		This is the name of the program that will be used when the
+		program is installed.
+
+config EXAMPLES_RUST_STD_DEMO_PRIORITY
+	int "Rust std demo task priority"
+	default 100
+
+config EXAMPLES_RUST_STD_DEMO_STACKSIZE
+	int "Rust std demo stack size"
+	default 8192
+	---help---
+		Stack size for the Rust std demo. Needs to be larger than
+		default due to thread spawning and std library usage.
+
+endif
