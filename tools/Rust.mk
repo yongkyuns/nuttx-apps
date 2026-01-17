@@ -46,6 +46,15 @@
 
 define RUST_TARGET_TRIPLE
 $(or \
+  $(and $(CONFIG_ARCH_CHIP_ESP32S3), \
+    $(APPDIR)/tools/xtensa-esp32s3-nuttx-elf.json \
+  ), \
+  $(and $(CONFIG_ARCH_CHIP_ESP32S2), \
+    xtensa-esp32s2-none-elf \
+  ), \
+  $(and $(CONFIG_ARCH_CHIP_ESP32), \
+    xtensa-esp32-none-elf \
+  ), \
   $(and $(filter x86_64,$(LLVM_ARCHTYPE)), \
     x86_64-unknown-nuttx \
   ), \
@@ -87,10 +96,20 @@ endef
 # Output:
 #   None, builds the Rust project
 
+# Use ESP toolchain for Xtensa targets, standard cargo for others
+ifeq ($(CONFIG_ARCH_XTENSA),y)
+  CARGO_CMD = cargo +esp
+  # Xtensa now uses full std (libc crate has NuttX bindings that work for all architectures)
+  RUST_BUILD_STD = -Zbuild-std=std,panic_abort
+else
+  CARGO_CMD = cargo
+  RUST_BUILD_STD = -Zbuild-std=std,panic_abort
+endif
+
 ifeq ($(CONFIG_DEBUG_FULLOPT),y)
 define RUST_CARGO_BUILD
 	NUTTX_INCLUDE_DIR=$(TOPDIR)/include:$(TOPDIR)/include/arch \
-    cargo build --release -Zbuild-std=std,panic_abort \
+    $(CARGO_CMD) build --release $(RUST_BUILD_STD) \
     -Zbuild-std-features=panic_immediate_abort \
 		--manifest-path $(2)/$(1)/Cargo.toml \
 		--target $(call RUST_TARGET_TRIPLE)
@@ -99,7 +118,7 @@ else
 define RUST_CARGO_BUILD
 	@echo "Building Rust code with cargo..."
 	NUTTX_INCLUDE_DIR=$(TOPDIR)/include:$(TOPDIR)/include/arch \
-    cargo build -Zbuild-std=std,panic_abort \
+    $(CARGO_CMD) build $(RUST_BUILD_STD) \
 		--manifest-path $(2)/$(1)/Cargo.toml \
 		--target $(call RUST_TARGET_TRIPLE)
 endef
@@ -131,6 +150,13 @@ endef
 # Output:
 #   Path to the Rust binary (e.g. path/to/project/target/riscv32imac-unknown-nuttx-elf/release/libhello.a)
 
+# Helper to extract target directory name from target triple or JSON path
+# For JSON files like /path/to/xtensa-esp32s3-nuttx-elf.json -> xtensa-esp32s3-nuttx-elf
+# For regular triples like thumbv7m-nuttx-eabi -> thumbv7m-nuttx-eabi
+define RUST_TARGET_DIR
+$(if $(filter %.json,$(call RUST_TARGET_TRIPLE)),$(basename $(notdir $(call RUST_TARGET_TRIPLE))),$(strip $(call RUST_TARGET_TRIPLE)))
+endef
+
 define RUST_GET_BINDIR
-$(2)/$(1)/target/$(strip $(call RUST_TARGET_TRIPLE))/$(if $(CONFIG_DEBUG_FULLOPT),release,debug)/lib$(1).a
+$(2)/$(1)/target/$(strip $(call RUST_TARGET_DIR))/$(if $(CONFIG_DEBUG_FULLOPT),release,debug)/lib$(1).a
 endef
