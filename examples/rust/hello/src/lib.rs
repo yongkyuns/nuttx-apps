@@ -1,56 +1,34 @@
-extern crate serde;
-extern crate serde_json;
+//! NuttX Rust Hello World Example with full std support
+//!
+//! This is a simple example demonstrating that Rust's standard library
+//! works on NuttX. For a more comprehensive demo with memory profiling
+//! and threading, see the std_demo example.
 
-use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 
-#[derive(Serialize, Deserialize)]
-struct Person {
-    name: String,
-    age: u8,
-}
-
-// Function hello_rust_cargo without manglng
+/// Main entry point called from NuttX
 #[no_mangle]
-pub extern "C" fn hello_rust_cargo_main() {
-    // Print hello world to stdout
+pub extern "C" fn hello_rust_cargo_main(_argc: i32, _argv: *const *const u8) -> i32 {
+    println!("Hello from Rust std on NuttX!");
 
-    let john = Person {
-        name: "John".to_string(),
-        age: 30,
-    };
+    // Demonstrate Vec
+    let numbers: Vec<i32> = (1..=5).collect();
+    println!("Vec: {:?}", numbers);
 
-    let json_str = serde_json::to_string(&john).unwrap();
-    println!("{}", json_str);
+    // Demonstrate String
+    let message = String::from("Rust std works!");
+    println!("String: {}", message);
 
-    let jane = Person {
-        name: "Jane".to_string(),
-        age: 25,
-    };
+    // Demonstrate HashMap
+    let mut map = HashMap::new();
+    map.insert("language", "Rust");
+    map.insert("os", "NuttX");
+    println!("HashMap: {:?}", map);
 
-    let json_str_jane = serde_json::to_string(&jane).unwrap();
-    println!("{}", json_str_jane);
+    // Demonstrate Box
+    let boxed: Box<[u8; 4]> = Box::new([1, 2, 3, 4]);
+    println!("Box: {:?}", *boxed);
 
-    let json_data = r#"
-        {
-            "name": "Alice",
-            "age": 28
-        }"#;
-
-    let alice: Person = serde_json::from_str(json_data).unwrap();
-    println!("Deserialized: {} is {} years old", alice.name, alice.age);
-
-    let pretty_json_str = serde_json::to_string_pretty(&alice).unwrap();
-    println!("Pretty JSON:\n{}", pretty_json_str);
-
-    tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .unwrap()
-        .block_on(async {
-            println!("Hello world from tokio!");
-        });
-
-    loop {
-        // Do nothing
-    }
+    println!("\nAll std features working!");
+    0
 }
