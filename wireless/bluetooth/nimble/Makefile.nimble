@@ -47,14 +47,25 @@ CSRCS += $(NIMBLE_SRC)
 # Source files for NPL OSAL
 
 CSRCS += $(wildcard $(NIMBLE_ROOT)/porting/npl/nuttx/src/*.c)
+
+# Transport layer: use VHCI for ESP32S3, socket for others
+ifeq ($(CONFIG_ESP32S3_NIMBLE_HCI),y)
+CSRCS += $(wildcard $(NIMBLE_ROOT)/nimble/transport/esp32s3_vhci/src/*.c)
+else
 CSRCS += $(wildcard $(NIMBLE_ROOT)/nimble/transport/socket/src/*.c)
+endif
+
 CSRCS += $(TINYCRYPT_SRC)
 
 # Add NPL and all NimBLE directories to include paths
 
 NIMBLE_ALL_INC =  $(APPDIR)/wireless/bluetooth/nimble/include
 NIMBLE_ALL_INC += $(NIMBLE_ROOT)/porting/npl/nuttx/include
+ifeq ($(CONFIG_ESP32S3_NIMBLE_HCI),y)
+NIMBLE_ALL_INC += $(NIMBLE_ROOT)/nimble/transport/esp32s3_vhci/include
+else
 NIMBLE_ALL_INC += $(NIMBLE_ROOT)/nimble/transport/socket/include
+endif
 NIMBLE_ALL_INC += $(NIMBLE_ROOT)/nimble/include
 NIMBLE_ALL_INC += $(NIMBLE_INCLUDE)
 NIMBLE_ALL_INC += $(TINYCRYPT_INCLUDE)

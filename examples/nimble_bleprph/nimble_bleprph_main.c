@@ -36,6 +36,7 @@
 #include "host/ble_hs.h"
 #include "host/util/util.h"
 #include "services/gap/ble_svc_gap.h"
+#include "services/gatt/ble_svc_gatt.h"
 #include "services/bas/ble_svc_bas.h"
 
 /* Application-specified header. */
@@ -56,8 +57,10 @@
  * External Functions Prototypes
  ****************************************************************************/
 
+#ifndef CONFIG_ESP32S3_NIMBLE_HCI
 void ble_hci_sock_ack_handler(FAR void *param);
 void ble_hci_sock_set_device(int dev);
+#endif
 
 /****************************************************************************
  * Private Functions Prototypes
@@ -65,7 +68,9 @@ void ble_hci_sock_set_device(int dev);
 
 static void bleprph_advertise(void);
 static void nimble_host_task(FAR void *param);
+#ifndef CONFIG_ESP32S3_NIMBLE_HCI
 static FAR void *ble_hci_sock_task(FAR void *param);
+#endif
 static FAR void *ble_host_task(FAR void *param);
 static int bleprph_gap_event(FAR struct ble_gap_event *event, FAR void *arg);
 
@@ -330,6 +335,7 @@ static void nimble_host_task(FAR void *param)
   nimble_port_run();
 }
 
+#ifndef CONFIG_ESP32S3_NIMBLE_HCI
 /****************************************************************************
  * Name: ble_hci_sock_task
  ****************************************************************************/
@@ -339,6 +345,7 @@ static FAR void *ble_hci_sock_task(FAR void *param)
   ble_hci_sock_ack_handler(param);
   return NULL;
 }
+#endif
 
 /****************************************************************************
  * Name: ble_host_task
@@ -361,16 +368,23 @@ static FAR void *ble_host_task(FAR void *param)
 int main(int argc, FAR char *argv[])
 {
   struct ble_npl_task s_task_host;
+#ifndef CONFIG_ESP32S3_NIMBLE_HCI
   struct ble_npl_task s_task_hci;
+#endif
   uint8_t batt_level = 0;
   int ret = 0;
 
+#ifndef CONFIG_ESP32S3_NIMBLE_HCI
   /* allow to specify custom hci */
 
   if (argc > 1)
     {
       ble_hci_sock_set_device(atoi(argv[1]));
     }
+#else
+  (void)argc;
+  (void)argv;
+#endif
 
 #ifndef CONFIG_NSH_ARCHINIT
   /* Perform architecture-specific initialization */
@@ -386,6 +400,11 @@ int main(int argc, FAR char *argv[])
 
   nimble_port_init();
 
+  /* Initialize mandatory GAP and GATT services */
+
+  ble_svc_gap_init();
+  ble_svc_gatt_init();
+
   /* Initialize the NimBLE host configuration. */
 
   ble_hs_cfg.reset_cb = bleprph_on_reset;
@@ -398,6 +417,7 @@ int main(int argc, FAR char *argv[])
   ret = gatt_svr_init();
   assert(ret == 0);
 
+#ifndef CONFIG_ESP32S3_NIMBLE_HCI
   /* Create task which handles HCI socket */
 
   ret = ble_npl_task_init(&s_task_hci, "hci_sock", ble_hci_sock_task,
@@ -407,6 +427,7 @@ int main(int argc, FAR char *argv[])
     {
       printf("ERROR: starting hci task: %i\n", ret);
     }
+#endif
 
   /* Create task which handles default event queue for host stack. */
 
