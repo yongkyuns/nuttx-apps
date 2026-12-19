@@ -31,25 +31,30 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: apache/nuttx
+          ref: ea17c68998b07d616f6c62e484ae239403220265
           path: nuttx
-          fetch-depth: 0
+          fetch-depth: 1
+          persist-credentials: false
 
       - name: Checkout apps repo
         uses: actions/checkout@v7
         with:
-          repository: apache/nuttx-apps
+          repository: ${{ github.repository }}
+          ref: ${{ github.event.pull_request.head.sha }}
           path: apps
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Check Pull Request
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           echo "::add-matcher::nuttx/.github/nxstyle.json"
           python3 -m venv .venv
           source .venv/bin/activate
           pip install codespell cmake-format black isort flake8 cvt2utf
           cd apps
-          git fetch origin ${{ github.base_ref }}
-          commits="$(git merge-base origin/${{ github.base_ref }} HEAD)..HEAD"
+          commits="$(git merge-base "$BASE_SHA" HEAD)..HEAD"
           git log --oneline $commits
           echo "../nuttx/tools/checkpatch.sh -c -u -m -g $commits"
           ../nuttx/tools/checkpatch.sh -c -u -m -g $commits
