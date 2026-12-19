@@ -88,6 +88,7 @@
 #define DHCPNAK                 6
 #define DHCPRELEASE             7
 
+#define DHCP_OPTION_PAD         0
 #define DHCP_OPTION_SUBNET_MASK 1
 #define DHCP_OPTION_ROUTER      3
 #define DHCP_OPTION_DNS_SERVER  6
@@ -367,6 +368,13 @@ static uint8_t dhcpc_parseoptions(FAR struct dhcpc_state *presult,
     {
       switch (*optptr)
         {
+          case DHCP_OPTION_PAD:
+
+            /* PAD has no length or data octets (RFC 2132, section 3.1). */
+
+            optptr++;
+            continue;
+
           case DHCP_OPTION_SUBNET_MASK:
 
             /* Get subnet mask in network order */
